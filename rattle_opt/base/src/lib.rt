@@ -1,0 +1,56 @@
+#![targets("x86_64-linux")]
+#![total]
+
+ghost { from native.List use get_elem? };
+ghost { from Rattle.foldsearch_base.specs use clamp_start, clamp_end, has_match_in_range };
+
+/// Computes clamped 1-based context window `(startline, endline)` for `fold_search#default_fold_expr()`.
+/// Guarantees `1 <= startline <= lnum <= endline <= last_line` so `getline(startline, endline)`
+/// never receives `startline <= 0`.
+pub fn context_window_base(lnum: usize, ctx: usize, last_line: usize) -> (usize, usize)
+    requires { (1 ≤ lnum) × (lnum ≤ last_line) × (ctx < 1000000) × (last_line < 1000000) }
+    ensures {
+        (result.0 ≡ clamp_start lnum ctx)
+        × (result.1 ≡ clamp_end lnum ctx last_line)
+        × (1 ≤ result.0)
+        × (result.0 ≤ lnum)
+        × (lnum ≤ result.1)
+        × (result.1 ≤ last_line)
+    }
+{
+    let start = if ctx < lnum { lnum - ctx } else { 1 };
+    let end = if lnum + ctx < last_line { lnum + ctx } else { last_line };
+    (start, end)
+}
+
+/// Evaluates whether 1-based line `lnum` should be folded (1 = fold, 0 = show) given a per-line
+/// match array `matched` (length == last_line, 1 = line matches `@/`).
+pub fn fold_expr_base(matched: &[u32], lnum: usize, ctx: usize) -> u32
+    requires { (1 ≤ lnum) × (lnum ≤ length matched.now) × (ctx < 1000000) × (length matched.now < 1000000) }
+    ensures {
+        (result ≡ 0 → has_match_in_range matched.now (clamp_start lnum ctx) (clamp_end lnum ctx (length matched.now)))
+        × (result ≡ 1 → ¬ (has_match_in_range matched.now (clamp_start lnum ctx) (clamp_end lnum ctx (length matched.now))))
+        × ((result ≡ 0) ⊎ (result ≡ 1))
+    }
+{
+    let last_line = matched.len();
+    let (start, end) = context_window_base(lnum, ctx, last_line);
+    let mut k: usize = start;
+    let mut found: bool = false;
+    while k <= end {
+        if matched[k - 1] == 1 {
+            found = true;
+        }
+        k += 1;
+    }
+    if found { 0 } else { 1 }
+}
+
+#[test]
+fn test_fold_expr_base() {
+    let m: [u32; 5] = [0, 1, 0, 0, 0];
+    // lnum=2, ctx=3 must clamp startline to 1 (not -1!) and see match at line 2 -> unfolded (0)
+    assert!(fold_expr_base(&m, 2, 3) == 0);
+    let m2: [u32; 5] = [0, 0, 0, 0, 0];
+    assert!(fold_expr_base(&m2, 2, 3) == 1);
+}

@@ -1,0 +1,16 @@
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "foldsearch_opt",
+    deps = [
+        "//base:foldsearch_base",
+        "@rattle//library/std",
+    ],
+    visibility = ["//:__subpackages__"],
+)
+
+rattle_test(
+    name = "foldsearch_opt_test",
+    size = "small",
+    crate = ":foldsearch_opt",
+)

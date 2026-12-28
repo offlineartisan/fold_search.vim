@@ -1,0 +1,19 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, List, None, Option, Some, [], cond, eqb, false, length, ltb, true, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌
+from native.List use get_elem?
+from Rattle.foldsearch_base.crate.given use fold_expr_base-given
+from Rattle.foldsearch_base.specs use has_match_in_range
+
+abbrev pub fold_expr_base {𝓁} : fold_expr_base-given {𝓁, _}
+fold_expr_base = record {
+  loop-k = λ now.
+      (now.start ≤ now.k)
+      × (now.k ≤ now.end + 1)
+      × (now.found ≡ true → has_match_in_range now.matched.now now.start now.end)
+      × (now.found ≡ false → (j : ℕ) → now.start ≤ j → j < now.k → get_elem? now.matched.now (j - 1) ≢ Some 1);
+  loop-k-measure = λ now. now.end + 1 - now.k;
+}

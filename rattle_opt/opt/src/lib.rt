@@ -1,0 +1,37 @@
+#![targets("x86_64-linux")]
+#![total]
+
+ghost { from native.List use get_elem? };
+ghost { from Rattle.foldsearch_base.specs use clamp_start, clamp_end, has_match_in_range };
+
+/// Early-exit fold expression evaluator checking `lnum` first then surrounding clamped context.
+/// Proved functionally identical to `foldsearch_base::fold_expr_base`.
+pub fn fold_expr_opt(matched: &[u32], lnum: usize, ctx: usize) -> u32
+    requires { (1 ≤ lnum) × (lnum ≤ length matched.now) × (ctx < 1000000) × (length matched.now < 1000000) }
+    ensures {
+        (result ≡ 0 → has_match_in_range matched.now (clamp_start lnum ctx) (clamp_end lnum ctx (length matched.now)))
+        × (result ≡ 1 → ¬ (has_match_in_range matched.now (clamp_start lnum ctx) (clamp_end lnum ctx (length matched.now))))
+        × ((result ≡ 0) ⊎ (result ≡ 1))
+    }
+{
+    let last_line = matched.len();
+    let (start, end) = foldsearch_base::context_window_base(lnum, ctx, last_line);
+    let mut k: usize = start;
+    while k <= end {
+        if matched[k - 1] == 1 {
+            return 0;
+        }
+        k += 1;
+    }
+    1
+}
+
+#[test]
+fn test_fold_expr_opt_parity() {
+    let m: [u32; 5] = [0, 1, 0, 0, 0];
+    assert!(foldsearch_base::fold_expr_base(&m, 2, 3) == fold_expr_opt(&m, 2, 3));
+    assert!(fold_expr_opt(&m, 2, 3) == 0);
+    let m2: [u32; 5] = [0, 0, 0, 0, 0];
+    assert!(foldsearch_base::fold_expr_base(&m2, 2, 3) == fold_expr_opt(&m2, 2, 3));
+    assert!(fold_expr_opt(&m2, 2, 3) == 1);
+}

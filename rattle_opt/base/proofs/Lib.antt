@@ -1,0 +1,8 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Rattle.core.specs.Lemmas.Auto use auto, with_elements
+from native.List use elements, lengths
+from Rattle.foldsearch_base.specs use clamp_start, clamp_end, has_match_in_range
+
+pub ruleset default_tactic = (auto, with_elements, elements, lengths)

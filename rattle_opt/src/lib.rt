@@ -1,0 +1,28 @@
+#![targets("x86_64-linux")]
+#![total]
+
+ghost { from Rattle.foldsearch_base.specs use clamp_start, clamp_end, has_match_in_range };
+
+#[unsafe(no_mangle)]
+pub extern "C" fn foldsearch_rattle_fold_expr_base(matched: &[u32], lnum: usize, ctx: usize) -> u32
+    requires { (1 ≤ lnum) × (lnum ≤ length matched.now) × (ctx < 1000000) × (length matched.now < 1000000) }
+    ensures {
+        (result ≡ 0 → has_match_in_range matched.now (clamp_start lnum ctx) (clamp_end lnum ctx (length matched.now)))
+        × (result ≡ 1 → ¬ (has_match_in_range matched.now (clamp_start lnum ctx) (clamp_end lnum ctx (length matched.now))))
+        × ((result ≡ 0) ⊎ (result ≡ 1))
+    }
+{
+    foldsearch_base::fold_expr_base(matched, lnum, ctx)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn foldsearch_rattle_fold_expr_opt(matched: &[u32], lnum: usize, ctx: usize) -> u32
+    requires { (1 ≤ lnum) × (lnum ≤ length matched.now) × (ctx < 1000000) × (length matched.now < 1000000) }
+    ensures {
+        (result ≡ 0 → has_match_in_range matched.now (clamp_start lnum ctx) (clamp_end lnum ctx (length matched.now)))
+        × (result ≡ 1 → ¬ (has_match_in_range matched.now (clamp_start lnum ctx) (clamp_end lnum ctx (length matched.now))))
+        × ((result ≡ 0) ⊎ (result ≡ 1))
+    }
+{
+    foldsearch_opt::fold_expr_opt(matched, lnum, ctx)
+}

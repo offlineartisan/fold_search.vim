@@ -1,0 +1,14 @@
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, List, None, Option, Some, [], cond, eqb, false, length, ltb, true, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌
+from native.List use get_elem?
+
+abbrev pub clamp_start : ℕ → ℕ → ℕ
+clamp_start lnum ctx = cond (ltb ctx lnum) (lnum - ctx) 1
+
+abbrev pub clamp_end : ℕ → ℕ → ℕ → ℕ
+clamp_end lnum ctx last_line = cond (ltb (lnum + ctx) last_line) (lnum + ctx) last_line
+
+abbrev pub has_match_in_range : List ℕ → ℕ → ℕ → Type 0
+has_match_in_range matched start end_i =
+    (k : ℕ) × (start ≤ k) × (k ≤ end_i) × (get_elem? matched (k - 1) ≡ Some 1)
